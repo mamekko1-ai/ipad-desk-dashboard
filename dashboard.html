@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>作業机ダッシュボード</title>
+<style>
+  * { -webkit-box-sizing: border-box; box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #1B2430; color: #F7F3EC;
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", sans-serif;
+    overflow: hidden; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+  }
+  #wrap { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+    height: 100%; padding: 16px; }
+  #main { display: -webkit-flex; display: flex; -webkit-flex: 1; flex: 1; min-height: 0; }
+  .col { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-height: 0; }
+  #left { -webkit-flex: 0.88; flex: 0.88; margin-right: 16px; }
+  #right { -webkit-flex: 1.4; flex: 1.4; }
+  .panel { background: #232E3D; border: 1px solid #3A4656; border-radius: 8px; box-shadow: inset 0 1px 0 rgba(247,243,236,0.06);
+    padding: 16px 20px; margin-bottom: 16px; }
+  .panel:last-child { margin-bottom: 0; }
+  .label { font-size: 15px; font-weight: 700; letter-spacing: 3px; color: #AEB8C2; margin-bottom: 8px; }
+  button { background: #2C3949; color: #F7F3EC; border: 1px solid #4A5869;
+    border-radius: 6px; font-weight: 600; min-height: 56px; font-size: 21px; padding: 11px 24px; margin: 0 5px;
+    font-family: inherit; cursor: pointer; }
+  button:active { background: #E8A33D; color: #1B2430; border-color: #E8A33D; }
+
+  #clockPanel { text-align: left; }
+  #date { font-size: 25px; font-weight: 600; color: #C7CED8; }
+  #clock { font-size: 76px; font-weight: 700; line-height: 1.05; letter-spacing: 2px; }
+  #clock .sec { font-size: 38px; color: #9db2c9; }
+
+  #tasksPanel { -webkit-flex: 1; flex: 1; }
+  .task { font-size: 27px; line-height: 1.4; padding: 9px 4px;
+    border-bottom: 1px solid #2a3a50; cursor: pointer; }
+  .task:last-child { border-bottom: none; }
+  .task .num { color: #e8a33d; font-weight: 600; margin-right: 12px; }
+  .task.done .text { color: #6d7f95; text-decoration: line-through; }
+  .hint { font-size: 14px; color: #6d7f95; margin-top: 8px; }
+
+  #timerPanel { text-align: center; -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+  #timerRing { width: 240px; height: 240px; -webkit-flex: none; flex: none; margin: 0 auto; border: 3px solid #39465A; border-radius: 50%;
+    display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+    -webkit-justify-content: center; justify-content: center; }
+  #timerRing.running { border-color: #E8A33D; box-shadow: 0 0 18px rgba(232,163,61,0.35); }
+  #timer { font-size: 62px; font-weight: 700; line-height: 1.1; }
+  #timerState { font-size: 20px; font-weight: 700; letter-spacing: 4px; color: #E8A33D; min-height: 26px; }
+  #timer.running { color: #E8A33D; }
+  .btns { margin-top: 8px; }
+
+  #shopPanel { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column; margin-bottom: 0; }
+  #shopList { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 0;
+    display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap;
+    -webkit-align-content: flex-start; align-content: flex-start; }
+  .shopItem { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    width: 49%; margin: 0 1% 12px 0; min-height: 64px; font-size: 27px; line-height: 1.3;
+    padding: 10px 14px; background: #1B2430; border: 1px solid #39465A; border-radius: 6px; cursor: pointer; }
+  .shopItem .check { width: 32px; height: 32px; -webkit-flex: none; flex: none; margin-right: 14px;
+    border: 2px solid #AEB8C2; border-radius: 4px; text-align: center; line-height: 28px;
+    font-size: 24px; color: #E8A33D; }
+  .shopItem:active { border-color: #E8A33D; }
+  .shopItem.doneRow { opacity: 0.45; }
+  .shopItem.doneRow .itemName { text-decoration: line-through; }
+  .shopItem:last-child { border-bottom: none; }
+  .storeCard { width: 49%; margin: 0 1% 14px 0; background: #1B2430;
+    border: 1px solid #39465A; border-radius: 6px; padding: 12px 14px; }
+  .storeCard .storeName { font-size: 21px; font-weight: 700; letter-spacing: 2px;
+    color: #AEB8C2; margin-bottom: 8px; }
+  .storeCard .shopItem { width: 100%; margin: 0 0 8px 0; background: #232E3D; }
+  .shopItem .store { color: #AEB8C2; font-size: 19px; margin-left: auto; padding-left: 10px; white-space: nowrap; }
+  .shopItem .doneBtn { border-color: #E8A33D; color: #E8A33D; background: transparent; margin-left: auto; font-size: 22px; padding: 10px 22px; white-space: nowrap; }
+  .shopEmpty { font-size: 26px; color: #AEB8C2; padding: 16px 4px; }
+  #shopForm { display: -webkit-flex; display: flex; margin-top: 12px; }
+  #shopInput { -webkit-flex: 1; flex: 1; background: #1B2430; border: 1px solid #4A5869;
+    border-radius: 6px; color: #F7F3EC; font-size: 25px; padding: 13px 16px;
+    font-family: inherit; outline: none; -webkit-user-select: text; user-select: text; }
+  #shopAdd { margin: 0 0 0 10px; }
+  #shopMsg { font-size: 18px; color: #E8A33D; min-height: 24px; margin-top: 7px; }
+
+  #weatherPanel { margin-top: 16px; margin-bottom: 0; padding: 12px 18px 10px; }
+  .wRow { display: -webkit-flex; display: flex; -webkit-align-items: stretch; align-items: stretch; }
+  .wRow + .wRow { margin-top: 6px; border-top: 1px solid #39465A; padding-top: 6px; }
+  .wDay { width: 78px; -webkit-flex: none; flex: none; display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    -webkit-justify-content: center; justify-content: center; }
+  .wDay .dName { font-size: 21px; font-weight: 600; }
+  .wDay .dRange { font-size: 14px; white-space: nowrap; color: #AEB8C2; margin-top: 3px; }
+  .wCells { display: -webkit-flex; display: flex; -webkit-flex: 1; flex: 1; }
+  .wCell { -webkit-flex: 1; flex: 1; text-align: center; padding: 2px 0 3px; border-radius: 4px; }
+  .wCell.now { background: #2C3949; box-shadow: inset 0 -3px 0 #E8A33D; }
+  .wCell.past { opacity: 0.38; }
+  .wHour { font-size: 13px; color: #AEB8C2; }
+  .wIcon { font-size: 24px; line-height: 1.25; }
+  .wTemp { font-size: 16px; font-weight: 600; }
+  .wPrecip { font-size: 12px; color: #8fc3e8; min-height: 19px; }
+  #weatherMsg { font-size: 19px; color: #9db2c9; padding: 18px 4px; }
+
+  #bousaiPanel { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; overflow: hidden; }
+  #bousaiMain { font-size: 24px; font-weight: 700; line-height: 1.4; }
+  #bousaiSub { font-size: 17px; color: #AEB8C2; line-height: 1.5; margin-top: 10px; }
+  #subwayInfo { font-size: 20px; font-weight: 700; line-height: 1.45; margin-top: 16px;
+    padding-top: 14px; border-top: 1px solid #39465A; }
+  #bousaiPanel.subwayAlert { border: 3px solid #E8A33D; background: #4A3418; }
+  #bousaiPanel.subwayAlert #subwayInfo { font-size: 26px; color: #E8A33D; }
+  #alertOverlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: rgba(120, 20, 20, 0.96); color: #F7F3EC; display: none;
+    -webkit-flex-direction: column; flex-direction: column;
+    -webkit-justify-content: center; justify-content: center; -webkit-align-items: center; align-items: center;
+    text-align: center; padding: 40px; }
+  #alertKind { font-size: 30px; font-weight: 700; letter-spacing: 8px; color: #E8A33D; }
+  #alertTitle { font-size: 64px; font-weight: 700; line-height: 1.3; margin: 18px 0; }
+  #alertBody { font-size: 28px; line-height: 1.6; max-width: 860px; }
+  #alertClose { margin-top: 36px; font-size: 26px; padding: 18px 48px; min-height: 72px;
+    background: #F7F3EC; color: #1B2430; border: none; border-radius: 6px; font-weight: 700; }
+  #dim { position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: #000; opacity: 0; pointer-events: none; }
+  @keyframes handleBounce { 0%,100% { bottom:2px; } 50% { bottom:12px; } }
+  #voiceHandle.alert { background:#E8A33D; color:#1B2430; width:230px; margin-left:-115px; height:46px; line-height:46px;
+    -webkit-animation: handleBounce .7s infinite; animation: handleBounce .7s infinite; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:12px;">
+    <div style="width:26px;height:5px;background:#E8A33D;margin-right:12px;"></div>
+    <div style="font-size:19px;font-weight:700;letter-spacing:5px;">STOMP WORKS</div>
+    <div style="font-size:13px;letter-spacing:3px;color:#AEB8C2;margin-left:14px;">DESK DASHBOARD</div>
+    <div id="updatedAt" style="margin-left:auto;font-size:15px;color:#AEB8C2;margin-right:14px;"></div>
+    <button id="pageReload" style="font-size:18px;padding:6px 22px;min-height:44px;">更新</button>
+  </div>
+  <div id="main">
+    <div class="col" id="left">
+      <div class="panel" id="clockPanel">
+        <div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;">
+          <div style="-webkit-flex:1;flex:1;">
+            <div id="date">----</div>
+            <div id="clock">--:--</div>
+          </div>
+          <canvas id="face" width="360" height="360" style="width:196px;height:196px;-webkit-flex:none;flex:none;"></canvas>
+        </div>
+      </div>
+      <div class="panel" id="bousaiPanel">
+        <div class="label" id="bousaiLabel">防災</div>
+        <div id="bousaiMain">確認中…</div>
+        <div id="bousaiSub"></div>
+        <div id="subwayInfo">南北線：確認中…</div>
+      </div>
+    </div>
+    <div class="col" id="right">
+      <div class="panel" id="shopPanel">
+        <div class="label">買い物 <span id="shopCount" style="font-size:34px;color:#F7F3EC;letter-spacing:0;vertical-align:-4px;"></span>
+          <span id="shopUpdated" style="letter-spacing:0;"></span>
+        </div>
+        <div id="shopList"><div class="shopEmpty">読み込み中…</div></div>
+        <div id="shopForm">
+          <input id="shopInput" type="text" placeholder="例：牛乳と卵／イオンで大根">
+          <button id="shopAdd">追加</button>
+        </div>
+        <div id="keyForm" style="display:none;margin-top:10px;">
+          <div style="display:-webkit-flex;display:flex;">
+            <input id="keyInput" type="text" placeholder="設定コード8文字を入力してね" style="-webkit-flex:1;flex:1;background:#141c28;border:1px solid #3d5474;border-radius:12px;color:#f3eee3;font-size:20px;padding:11px 14px;font-family:inherit;outline:none;-webkit-user-select:text;user-select:text;">
+            <button id="keySave" style="margin:0 0 0 10px;">保存</button>
+          </div>
+        </div>
+        <div id="shopMsg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" id="weatherPanel">
+    <div class="label" style="margin-bottom:4px;">札幌の天気（1時間ごと）</div>
+    <div id="weatherBody"><div id="weatherMsg">読み込み中…</div></div>
+  </div>
+</div>
+<div id="alertOverlay">
+  <div id="alertKind">緊急速報</div>
+  <div id="alertTitle"></div>
+  <div id="alertBody"></div>
+  <button id="alertClose">確認した（閉じる）</button>
+</div>
+<div id="dim"></div>
+
+<iframe name="voiceFrame" style="display:none;width:0;height:0;border:0;"></iframe>
+<div id="voiceNotify" style="display:none;position:fixed;left:50%;bottom:52px;margin-left:-110px;width:220px;text-align:center;background:#E8A33D;color:#1B2430;font-size:18px;font-weight:700;padding:10px 0;border-radius:8px;z-index:42;">返事が届いてます</div>
+<div id="voiceHandle" style="display:none;position:fixed;left:50%;bottom:0;width:190px;height:38px;margin-left:-95px;border-radius:10px 10px 0 0;background:#2E3B4F;border:2px solid #E8A33D;border-bottom:none;z-index:40;text-align:center;font-size:16px;font-weight:700;color:#E8A33D;line-height:38px;">🎙 話す</div>
+<div id="voiceDrawer" style="position:fixed;left:0;right:0;bottom:-190px;height:180px;background:#232E3D;border-top:3px solid #E8A33D;z-index:41;-webkit-transition:bottom .25s;transition:bottom .25s;text-align:center;padding-top:18px;">
+  <button id="voiceBtn" style="font-size:26px;padding:18px 50px;min-height:76px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;">🎙 録音する</button>
+  <button id="voiceSendBtn" disabled style="font-size:26px;padding:18px 50px;min-height:76px;margin-left:16px;opacity:0.4;">送信する</button>
+  <div id="voiceMsg" style="font-size:17px;color:#E8A33D;margin-top:12px;"></div>
+  <div style="font-size:12px;color:#5A6A7E;margin-top:6px;">版 2027-01-02 17:19</div>
+</div>
+
+<div id="calHandle" style="position:fixed;left:0;top:50%;width:34px;height:170px;margin-top:-85px;border-radius:0 10px 10px 0;background:#2E3B4F;border:2px solid #E8A33D;border-left:none;z-index:40;text-align:center;"><div style="writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;font-size:16px;font-weight:700;color:#E8A33D;letter-spacing:4px;margin:14px auto 0;">カレンダー</div></div>
+<div id="calPanel" style="position:fixed;left:-82%;top:0;width:80%;height:100%;background:#1B2430;border-right:3px solid #E8A33D;z-index:43;-webkit-transition:left .25s;transition:left .25s;padding:16px 20px;box-sizing:border-box;overflow:hidden;">
+  <div style="display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:baseline;align-items:baseline;">
+    <div style="font-size:24px;font-weight:700;">カレンダー</div>
+    <div id="calUpdated" style="font-size:14px;color:#AEB8C2;"></div>
+  </div>
+  <div id="calMonths" style="display:-webkit-flex;display:flex;margin-top:10px;"></div>
+  <div id="calDetail" style="display:none;position:absolute;left:50%;top:90px;width:520px;margin-left:-260px;background:#232E3D;border:2px solid #E8A33D;border-radius:10px;padding:18px 22px;z-index:44;box-sizing:border-box;"></div>
+  <div id="calList" style="margin-top:12px;font-size:17px;line-height:1.55;"></div>
+</div>
+<script>
+(function () {
+  var DAYS = ["日", "月", "火", "水", "木", "金", "土"];
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  var wakeUntil = 0;
+  document.getElementById("dim").addEventListener("click", function () {
+    wakeUntil = new Date().getTime() + 10 * 60 * 1000;
+    tickClock();
+  });
+  function markUpdated() {
+    var now = new Date(), el = document.getElementById("updatedAt");
+    if (el) { el.textContent = "最終更新 " + pad(now.getHours()) + ":" + pad(now.getMinutes()); }
+  }
+
+  /* ---- 時計と夜間減光 ---- */
+  function tickClock() {
+    var now = new Date();
+    document.getElementById("date").textContent =
+      now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() +
+      "日（" + DAYS[now.getDay()] + "）";
+    document.getElementById("clock").textContent =
+      pad(now.getHours()) + ":" + pad(now.getMinutes());
+    drawFace(now);
+    var h = now.getHours();
+    var dim = document.getElementById("dim");
+    if ((h >= 23 || h < 6) && now.getTime() > wakeUntil) {
+      dim.style.opacity = "1";
+      dim.style.pointerEvents = "auto";
+    } else {
+      dim.style.opacity = (h >= 22 || h < 6) ? "0.4" : "0";
+      dim.style.pointerEvents = "none";
+    }
+  }
+
+  /* ---- 文字盤 ---- */
+  function drawFace(now) {
+    var cv = document.getElementById("face");
+    if (!cv || !cv.getContext) { return; }
+    var ctx = cv.getContext("2d");
+    var cx = 180, cy = 180, r = 168;
+    ctx.clearRect(0, 0, 360, 360);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#1B2430";
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#4A5869";
+    ctx.stroke();
+    var i, a, x1, y1, x2, y2;
+    for (i = 0; i < 60; i++) {
+      a = i * Math.PI / 30;
+      var major = (i % 5 === 0);
+      var inner = major ? r - 26 : r - 13;
+      x1 = cx + Math.sin(a) * inner; y1 = cy - Math.cos(a) * inner;
+      x2 = cx + Math.sin(a) * (r - 6); y2 = cy - Math.cos(a) * (r - 6);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.lineWidth = major ? 7 : 3;
+      ctx.strokeStyle = major ? "#F7F3EC" : "#5A6572";
+      ctx.stroke();
+    }
+    var sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    var min = now.getMinutes() + sec / 60;
+    var hr = (now.getHours() % 12) + min / 60;
+    function hand(angle, len, width, color) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.sin(angle) * len, cy - Math.cos(angle) * len);
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+    hand(hr * Math.PI / 6, r * 0.52, 15, "#F7F3EC");
+    hand(min * Math.PI / 30, r * 0.78, 10, "#F7F3EC");
+    hand(sec * Math.PI / 30, r * 0.86, 4, "#E8A33D");
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+    ctx.fillStyle = "#E8A33D";
+    ctx.fill();
+  }
+  tickClock();
+  setInterval(tickClock, 250);
+
+  /* ---- 天気（Open-Meteo、2時間ごと・今日と明日） ---- */
+  function wIcon(code) {
+    if (code === 0 || code === 1) { return ["☀", "#e8a33d"]; }
+    if (code === 2) { return ["⛅", "#d8c9a3"]; }
+    if (code === 3) { return ["☁", "#9db2c9"]; }
+    if (code === 45 || code === 48) { return ["≋", "#9db2c9"]; }
+    if (code >= 71 && code <= 77 || code === 85 || code === 86) { return ["❄", "#cfe6f5"]; }
+    if (code >= 95) { return ["⚡", "#e8a33d"]; }
+    if (code >= 51) { return ["☂", "#8fc3e8"]; }
+    return ["☁", "#9db2c9"];
+  }
+  function loadWeather() {
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=43.06&longitude=141.35" +
+      "&hourly=temperature_2m,weather_code,precipitation,precipitation_probability" +
+      "&daily=temperature_2m_max,temperature_2m_min" +
+      "&timezone=Asia%2FTokyo&forecast_days=2";
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", url, true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      var body = document.getElementById("weatherBody");
+      if (xhr.status !== 200) {
+        body.innerHTML = '<div id="weatherMsg">天気を取得できません。Wi-Fiを確認してください</div>';
+        return;
+      }
+      try {
+        var d = JSON.parse(xhr.responseText);
+        markUpdated();
+        var h = d.hourly, day = d.daily;
+        var nowHour = new Date().getHours();
+        var html = "";
+        for (var di = 0; di < 2; di++) {
+          html += '<div class="wRow"><div class="wDay">' +
+            '<div class="dName">' + (di === 0 ? "今日" : "明日") + "</div>" +
+            '<div class="dRange">' + Math.round(day.temperature_2m_min[di]) + "〜" +
+            Math.round(day.temperature_2m_max[di]) + "℃</div></div>" +
+            '<div class="wCells">';
+          for (var hh = 0; hh < 24; hh += 1) {
+            var idx = di * 24 + hh;
+            var icon = wIcon(h.weather_code[idx]);
+            var cls = "wCell";
+            if (di === 0 && hh === nowHour) { cls += " now"; }
+            else if (di === 0 && hh < nowHour) { cls += " past"; }
+            var precip = h.precipitation[idx];
+            var prob = h.precipitation_probability[idx];
+            var precipText = "";
+            if (precip > 0) { precipText = precip.toFixed(1); }
+            else if (prob >= 30) { precipText = prob + "%"; }
+            html += '<div class="' + cls + '">' +
+              '<div class="wHour">' + hh + "時</div>" +
+              '<div class="wIcon" style="color:' + icon[1] + '">' + icon[0] + "</div>" +
+              '<div class="wTemp">' + Math.round(h.temperature_2m[idx]) + "°</div>" +
+              '<div class="wPrecip">' + precipText + "</div></div>";
+          }
+          html += "</div></div>";
+        }
+        body.innerHTML = html;
+      } catch (e) {
+        body.innerHTML = '<div id="weatherMsg">天気を取得できません</div>';
+      }
+    };
+    xhr.send();
+  }
+  loadWeather();
+  setInterval(loadWeather, 30 * 60 * 1000);
+
+
+  /* ---- 防災（地震・気象警報、緊急時はオーバーレイ） ---- */
+  var seenQuakeId = null, seenWarnKey = null, bousaiFirst = true;
+  function showAlert(kind, title, body) {
+    wakeUntil = new Date().getTime() + 30 * 60 * 1000;
+    tickClock();
+    document.getElementById("alertKind").textContent = kind;
+    document.getElementById("alertTitle").textContent = title;
+    document.getElementById("alertBody").textContent = body;
+    var ov = document.getElementById("alertOverlay");
+    ov.style.display = "-webkit-flex";
+    ov.style.display = "flex";
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        var ctx = new AC(), o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; g.gain.value = 0.15;
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.6);
+      }
+    } catch (e) {}
+  }
+  document.getElementById("alertClose").addEventListener("click", function () {
+    document.getElementById("alertOverlay").style.display = "none";
+  });
+  function scaleName(sc) {
+    var m = {10:"震度1",20:"震度2",30:"震度3",40:"震度4",45:"震度5弱",50:"震度5強",
+             55:"震度6弱",60:"震度6強",70:"震度7"};
+    return m[sc] || (sc > 0 ? "震度" + sc : "震度不明");
+  }
+  function checkQuake() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "https://api.p2pquake.net/v2/history?codes=551&limit=10", true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || xhr.status !== 200) { return; }
+      var data;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { return; }
+      if (!data || !data.length) { return; }
+      markUpdated();
+      var q = null, n, m;
+      for (n = 0; n < data.length; n++) {
+        var cand = data[n], ceq = cand.earthquake || {}, hok = false;
+        if (cand.points) {
+          for (m = 0; m < cand.points.length; m++) {
+            if (cand.points[m].pref === "北海道") { hok = true; }
+          }
+        }
+        if (hok || ceq.maxScale >= 45 ||
+            (ceq.domesticTsunami && ceq.domesticTsunami !== "None")) { q = cand; break; }
+      }
+      if (!q) {
+        document.getElementById("bousaiMain").textContent = "大きな地震・警報なし";
+        document.getElementById("bousaiSub").textContent = "北海道の地震と、全国の震度5以上だけ表示するよ";
+        return;
+      }
+      var eq = q.earthquake || {};
+      var hypo = eq.hypocenter || {};
+      var when = (eq.time || "").substring(5, 16);
+      document.getElementById("bousaiMain").textContent =
+        "直近の地震：" + (hypo.name || "") + " " + scaleName(eq.maxScale);
+      document.getElementById("bousaiSub").textContent =
+        when + "　マグニチュード" + (hypo.magnitude || "-") +
+        (eq.domesticTsunami && eq.domesticTsunami !== "None" ? "　津波情報あり" : "　津波の心配なし");
+      var hokkaido = false, i;
+      if (q.points) {
+        for (i = 0; i < q.points.length; i++) {
+          if (q.points[i].pref === "北海道" && q.points[i].scale >= 30) { hokkaido = true; }
+        }
+      }
+      var fresh = (new Date().getTime() - new Date(q.time.replace(/\//g, "-")).getTime()) < 30 * 60 * 1000;
+      if (!bousaiFirst && q.id !== seenQuakeId && fresh &&
+          (eq.maxScale >= 45 || hokkaido || (eq.domesticTsunami && eq.domesticTsunami !== "None"))) {
+        showAlert("地震速報",
+          (hypo.name || "") + "で" + scaleName(eq.maxScale),
+          when + "　マグニチュード" + (hypo.magnitude || "-") +
+          (eq.domesticTsunami && eq.domesticTsunami !== "None"
+            ? "。津波情報が出ているよ。海岸から離れてね"
+            : "。津波の心配はないよ"));
+      }
+      seenQuakeId = q.id;
+    };
+    xhr.send();
+  }
+  var WARN_NAMES = {"02":"暴風雪警報","03":"大雨警報","04":"洪水警報","05":"暴風警報",
+    "06":"大雪警報","07":"波浪警報","08":"高潮警報","09":"土砂災害警戒情報",
+    "32":"暴風雪特別警報","33":"大雨特別警報","35":"暴風特別警報","36":"大雪特別警報",
+    "37":"波浪特別警報","38":"高潮特別警報"};
+  function checkWarning() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "https://www.jma.go.jp/bosai/warning/data/warning/016000.json", true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || xhr.status !== 200) { return; }
+      var data;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { return; }
+      var names = [];
+      try {
+        var areas = data.areaTypes[0].areas, i, j;
+        for (i = 0; i < areas.length; i++) {
+          if (areas[i].code !== "016020") { continue; }
+          for (j = 0; j < areas[i].warnings.length; j++) {
+            var w = areas[i].warnings[j];
+            if (WARN_NAMES[w.code] && w.status !== "解除") { names.push(WARN_NAMES[w.code]); }
+          }
+        }
+      } catch (e) {}
+      var key = names.join(",");
+      if (names.length) {
+        document.getElementById("bousaiMain").textContent = "札幌に" + names.join("・");
+        document.getElementById("bousaiSub").textContent = data.headlineText || "";
+        if (!bousaiFirst && key !== seenWarnKey) {
+          showAlert("気象警報", "札幌に" + names.join("・"), data.headlineText || "");
+        }
+      }
+      seenWarnKey = key;
+    };
+    xhr.send();
+  }
+  function checkBousai() { checkQuake(); checkWarning(); }
+  checkBousai();
+  setTimeout(function () { bousaiFirst = false; }, 5000);
+  setInterval(checkQuake, 60 * 1000);
+  setInterval(checkWarning, 10 * 60 * 1000);
+  var subwayWasNormal = true;
+  function checkSubway() {
+    if (typeof gasCall !== "function") { return; }
+    gasCall({ action: "dashsubway" }, function (data) {
+      var el = document.getElementById("subwayInfo");
+      var panel = document.getElementById("bousaiPanel");
+      if (!data || !data.ok) { el.textContent = "南北線：取得できませんでした"; return; }
+      markUpdated();
+      if (data.normal) {
+        el.textContent = "南北線：平常運転";
+        panel.className = "panel";
+        subwayWasNormal = true;
+      } else {
+        el.textContent = "⚠ 南北線：" + data.text;
+        panel.className = "panel subwayAlert";
+        if (subwayWasNormal && !bousaiFirst) {
+          showAlert("運行情報", "南北線に遅れ・見合わせ", data.text);
+        }
+        subwayWasNormal = false;
+      }
+    });
+  }
+  setTimeout(checkSubway, 3000);
+  // 緊急表示のテスト: 「防災」の見出しを3回タップ
+  var bousaiTaps = 0, bousaiTapTimer = null;
+  document.getElementById("bousaiLabel").addEventListener("click", function () {
+    bousaiTaps++;
+    if (bousaiTapTimer) { clearTimeout(bousaiTapTimer); }
+    bousaiTapTimer = setTimeout(function () { bousaiTaps = 0; }, 1500);
+    if (bousaiTaps >= 3) {
+      bousaiTaps = 0;
+      var panel = document.getElementById("bousaiPanel");
+      panel.className = "panel subwayAlert";
+      document.getElementById("subwayInfo").textContent =
+        "⚠ 南北線：テスト表示（実際は遅れていません）";
+      showAlert("テスト表示", "札幌で震度5弱（テスト）",
+        "これは緊急オーバーレイの見た目確認だよ。実際の地震・警報ではないよ。「確認した」で閉じる。");
+      setTimeout(function () {
+        panel.className = "panel";
+        checkSubway();
+      }, 30000);
+    }
+  });
+  setInterval(checkSubway, 5 * 60 * 1000);
+
+  /* ---- 買い物リスト（GAS JSONP、鍵は端末内のみ） ---- */
+  var GAS_URL = "https://script.google.com/macros/s/AKfycbzO9blbMSSAlhHM-iOqqfNhOsZtXQkznmP6_YEEIvbFNec-HWkeZ89PFD5OC4QUEsN5/exec";
+  var dashKey = "";
+  try {
+    if (location.hash.indexOf("#key=") === 0) {
+      dashKey = decodeURIComponent(location.hash.substring(5));
+      localStorage.setItem("dashKey", dashKey);
+      history.replaceState(null, "", location.pathname + location.search);
+    } else {
+      dashKey = localStorage.getItem("dashKey") || "";
+      window.dashKey = dashKey;
+    }
+  } catch (e) {}
+  var cbSeq = 0;
+  function gasCall(params, onOk) {
+    var cbName = "dashCb" + (++cbSeq);
+    var script = document.createElement("script");
+    var done = false;
+    window[cbName] = function (data) {
+      done = true;
+      try { delete window[cbName]; } catch (e) { window[cbName] = null; }
+      if (script.parentNode) { script.parentNode.removeChild(script); }
+      onOk(data);
+    };
+    var qs = [];
+    for (var k in params) {
+      if (params.hasOwnProperty(k)) {
+        qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+      }
+    }
+    qs.push("key=" + encodeURIComponent(dashKey));
+    qs.push("callback=" + cbName);
+    script.src = GAS_URL + "?" + qs.join("&");
+    script.onerror = function () {
+      if (!done) { onOk({ ok: false, error: "network" }); }
+    };
+    document.body.appendChild(script);
+    setTimeout(function () {
+      if (!done) { done = true; onOk({ ok: false, error: "timeout" }); }
+    }, 20000);
+  }
+  window.gasCall = gasCall;
+  window.GAS_URL = GAS_URL;
+  function shopMsg(text) {
+    document.getElementById("shopMsg").textContent = text || "";
+  }
+  function renderShop(items) {
+    markUpdated();
+    var box = document.getElementById("shopList");
+    var count = document.getElementById("shopCount");
+    if (count) { count.textContent = items ? items.length : 0; }
+    box.innerHTML = "";
+    if (!items || !items.length) {
+      box.innerHTML = '<div class="shopEmpty">未購入はないよ</div>';
+      return;
+    }
+    var order = [], groups = {}, i, key;
+    for (i = 0; i < items.length; i++) {
+      key = items[i].store || "どこでも";
+      if (!groups[key]) { groups[key] = []; order.push(key); }
+      groups[key].push(items[i]);
+    }
+    for (i = 0; i < order.length; i++) {
+      (function (storeName, list) {
+        var card = document.createElement("div");
+        card.className = "storeCard";
+        var head = document.createElement("div");
+        head.className = "storeName";
+        head.textContent = storeName;
+        card.appendChild(head);
+        for (var j = 0; j < list.length; j++) {
+          (function (item) {
+            var row = document.createElement("div");
+            row.className = "shopItem";
+            var check = document.createElement("span");
+            check.className = "check";
+            row.appendChild(check);
+            var name = document.createElement("span");
+            name.className = "itemName";
+            name.textContent = item.item;
+            row.appendChild(name);
+            var busy = false;
+            row.addEventListener("click", function () {
+              if (busy) { return; }
+              busy = true;
+              check.textContent = "✓";
+              row.className = "shopItem doneRow";
+              gasCall({ action: "dashdone", id: item.id }, function (data) {
+                if (data && data.ok) {
+                  shopMsg(data.message || "");
+                  setTimeout(function () { renderShop(data.items); }, 350);
+                } else {
+                  busy = false;
+                  check.textContent = "";
+                  row.className = "shopItem";
+                  shopMsg("うまくいかなかった。もう一度押してね");
+                }
+              });
+            });
+            card.appendChild(row);
+          })(list[j]);
+        }
+        box.appendChild(card);
+      })(order[i], groups[order[i]]);
+    }
+  }
+  function loadShop() {
+    var finish = function () {
+      var now = new Date();
+      document.getElementById("shopUpdated").textContent =
+        pad(now.getHours()) + ":" + pad(now.getMinutes()) + " 更新";
+    };
+    if (!dashKey) {
+      document.getElementById("shopList").innerHTML =
+        '<div class="shopEmpty">初回設定がまだだよ。鍵付きリンクをこのSafariで開くか、下に鍵を貼ってね</div>';
+      document.getElementById("keyForm").style.display = "block";
+      finish();
+      return;
+    }
+    document.getElementById("keyForm").style.display = "none";
+    gasCall({ action: "dashlist" }, function (data) {
+      finish();
+      if (data && data.ok) { renderShop(data.items); }
+      else if (data && data.error === "forbidden") {
+        document.getElementById("shopList").innerHTML =
+          '<div class="shopEmpty">鍵が合わないみたい。鍵付きリンクを開き直してね</div>';
+      } else {
+        shopMsg("更新できなかった。通信を確認してね");
+      }
+    });
+  }
+  function addShop() {
+    var input = document.getElementById("shopInput");
+    var text = input.value.replace(/^\s+|\s+$/g, "");
+    if (!text) { return; }
+    if (!dashKey) { shopMsg("初回設定がまだだよ"); return; }
+    shopMsg("追加中…");
+    gasCall({ action: "dashadd", text: text }, function (data) {
+      if (data && data.ok) {
+        input.value = "";
+        shopMsg("追加したよ");
+        renderShop(data.items);
+      } else {
+        shopMsg((data && data.message) || "追加できなかった。もう一度試してね");
+      }
+    });
+  }
+  document.getElementById("shopAdd").addEventListener("click", addShop);
+  document.getElementById("shopInput").addEventListener("keydown", function (e) {
+    if (e.keyCode === 13) { addShop(); }
+  });
+  document.getElementById("keySave").addEventListener("click", function () {
+    var v = document.getElementById("keyInput").value.replace(/^\s+|\s+$/g, "");
+    var m = v.match(/key=([A-Za-z0-9_-]+)/);
+    if (m) { v = m[1]; }
+    if (!v) { shopMsg("コードが空だよ"); return; }
+    if (v.length <= 12 && v.indexOf("-") < 0) {
+      shopMsg("確認中…");
+      gasCall({ action: "dashsetup", code: v.toUpperCase() }, function (data) {
+        if (data && data.ok && data.key) {
+          dashKey = data.key; window.dashKey = dashKey;
+          try { localStorage.setItem("dashKey", dashKey); } catch (e) {}
+          shopMsg("設定できたよ");
+          loadShop();
+        } else {
+          shopMsg("コードが違うか、期限切れだよ");
+        }
+      });
+      return;
+    }
+    dashKey = v; window.dashKey = dashKey;
+    try { localStorage.setItem("dashKey", dashKey); } catch (e) {}
+    shopMsg("鍵を保存したよ");
+    loadShop();
+  });
+  document.getElementById("pageReload").addEventListener("click", function () {
+    this.disabled = true;
+    this.textContent = "更新中…";
+    location.reload();
+  });
+  loadShop();
+  setInterval(loadShop, 3 * 60 * 1000);
+})();
+
+  /* ---- 話すボタン（長押し録音→送信、返信音声を再生） ---- */
+  var recCtx = null, recStream = null, recChunks = [], recRate = 44100, recording = false;
+  window.onerror = function (msg) { voiceMsg("エラー: " + msg); };
+  function voiceMsg(t) { document.getElementById("voiceMsg").textContent = t || ""; }
+  function startRec() {
+    if (recording) { return; }
+    if (!window.dashKey) { voiceMsg("初回設定が先だよ"); return; }
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) { voiceMsg("この画面では録音できない"); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    recCtx = new AC(); recRate = recCtx.sampleRate;
+    if (recCtx.resume) { recCtx.resume(); }
+    md.getUserMedia({ audio: true }).then(function (stream) {
+      recStream = stream; recChunks = []; recording = true;
+      if (recCtx.resume) { recCtx.resume(); }
+      var src = recCtx.createMediaStreamSource(stream);
+      var proc = recCtx.createScriptProcessor(4096, 1, 1);
+      proc.onaudioprocess = function (e) {
+        recChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      };
+      src.connect(proc); proc.connect(recCtx.destination);
+      recCtx._proc = proc;
+      document.getElementById("voiceBtn").textContent = "■ 停止する";
+      voiceMsg("");
+    }).catch(function () { voiceMsg("マイクが使えないよ"); });
+  }
+  function stopRec() {
+    if (!recording) { return; }
+    recording = false;
+    document.getElementById("voiceBtn").textContent = "🎙 録音する";
+    try { recCtx._proc.disconnect(); recCtx.close(); } catch (e) {}
+    if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); }
+    var total = 0, i;
+    for (i = 0; i < recChunks.length; i++) { total += recChunks[i].length; }
+    if (total < recRate * 0.2) { voiceMsg("短すぎたみたい（録れたのは" + Math.round(total / recRate * 10) / 10 + "秒）"); return; }
+    var buf = new Float32Array(total), off = 0;
+    for (i = 0; i < recChunks.length; i++) { buf.set(recChunks[i], off); off += recChunks[i].length; }
+    var ratio = recRate / 16000, outLen = Math.floor(total / ratio);
+    var pcm = new Int16Array(outLen);
+    for (i = 0; i < outLen; i++) {
+      var v = buf[Math.floor(i * ratio)];
+      pcm[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
+    }
+    var wav = new ArrayBuffer(44 + outLen * 2), dv = new DataView(wav);
+    function wstr(o, t) { for (var j = 0; j < t.length; j++) { dv.setUint8(o + j, t.charCodeAt(j)); } }
+    wstr(0, "RIFF"); dv.setUint32(4, 36 + outLen * 2, true); wstr(8, "WAVEfmt ");
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true);
+    dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    wstr(36, "data"); dv.setUint32(40, outLen * 2, true);
+    for (i = 0; i < outLen; i++) { dv.setInt16(44 + i * 2, pcm[i], true); }
+    var bytes = new Uint8Array(wav), bin = "";
+    for (i = 0; i < bytes.length; i += 8192) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    window._voiceBin = bin;
+    var sb = document.getElementById("voiceSendBtn");
+    sb.disabled = false; sb.style.opacity = "1";
+    voiceMsg("録れたよ（" + Math.round(total / recRate * 10) / 10 + "秒）。送信ボタンを押してね");
+  }
+  var pendingReply = null;
+  function playReply(d) {
+    try { localStorage.setItem("lastVoiceReply", d.name); } catch (e) {}
+    pendingReply = null;
+    document.getElementById("voiceNotify").style.display = "none";
+    document.getElementById("voiceHandle").className = "";
+    voiceMsg("返事が来たよ");
+    var a = new Audio("data:audio/mpeg;base64," + d.audio);
+    a.play();
+  }
+  function checkReply() {
+    if (!window.dashKey || pendingReply) { return; }
+    window.gasCall({ action: "dashvoicereply" }, function (d) {
+      var last = "";
+      try { last = localStorage.getItem("lastVoiceReply") || ""; } catch (e) {}
+      if (d && d.ok && d.name && d.name !== last && d.audio) {
+        if (drawerOpen) { playReply(d); }
+        else {
+          pendingReply = d;
+          document.getElementById("voiceNotify").style.display = "block";
+          document.getElementById("voiceHandle").className = "alert";
+        }
+      }
+    });
+  }
+  setInterval(checkReply, 30000);
+  document.getElementById("voiceNotify").addEventListener("click", function () { setDrawer(true); });
+  function sendVoice() {
+    if (!window._voiceBin) { return; }
+    var sb = document.getElementById("voiceSendBtn");
+    sb.disabled = true; sb.style.opacity = "0.4";
+    voiceMsg("送信中…");
+    var form = document.createElement("form");
+    form.method = "POST"; form.action = window.GAS_URL; form.target = "voiceFrame";
+    form.style.display = "none";
+    var fields = { action: "dashvoice", key: window.dashKey, audio: btoa(window._voiceBin) };
+    for (var fk in fields) {
+      if (fields.hasOwnProperty(fk)) {
+        var inp = document.createElement("input");
+        inp.type = "hidden"; inp.name = fk; inp.value = fields[fk];
+        form.appendChild(inp);
+      }
+    }
+    document.body.appendChild(form);
+    form.submit();
+    window._voiceBin = null;
+    setTimeout(function () {
+      if (form.parentNode) { form.parentNode.removeChild(form); }
+      voiceMsg("送ったよ。返事を待ってるね");
+      var tries = 0;
+      var iv = setInterval(function () { checkReply(); if (++tries > 40 || pendingReply) { clearInterval(iv); } }, 15000);
+    }, 4000);
+  }
+  var vb = document.getElementById("voiceBtn");
+  vb.addEventListener("click", function () { if (recording) { stopRec(); } else { startRec(); } });
+  vb.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  document.getElementById("voiceSendBtn").addEventListener("click", sendVoice);
+  vb.addEventListener("mousedown", startRec);
+  vb.addEventListener("mouseup", stopRec);
+
+
+  /* ---- 下からスワイプで音声ドロワー ---- */
+  var drawerOpen = false, touchY0 = null, touchX0 = null;
+  function setDrawer(open) {
+    drawerOpen = open;
+    document.getElementById("voiceDrawer").style.bottom = open ? "0" : "-190px";
+    if (open && pendingReply) { playReply(pendingReply); }
+  }
+  document.addEventListener("touchstart", function (e) {
+    touchY0 = e.touches[0].clientY;
+    touchX0 = e.touches[0].clientX;
+  }, false);
+  document.addEventListener("touchend", function (e) {
+    if (touchY0 === null) { return; }
+    var dy = e.changedTouches[0].clientY - touchY0;
+    var dx = e.changedTouches[0].clientX - touchX0;
+    var startNearBottom = touchY0 > window.innerHeight - 130;
+    var startNearLeft = touchX0 < 130;
+    if (!calOpen && startNearLeft && dx > 40 && Math.abs(dx) > Math.abs(dy)) { setCal(true); }
+    else if (calOpen && dx < -40 && Math.abs(dx) > Math.abs(dy)) { setCal(false); }
+    else if (!drawerOpen && startNearBottom && dy < -35) { setDrawer(true); }
+    else if (drawerOpen && dy > 40) { setDrawer(false); }
+    touchY0 = null; touchX0 = null;
+  }, false);
+
+
+  /* ---- 左スワイプでカレンダー ---- */
+  var calOpen = false, calEvents = [], calUpdated = "";
+  function setCal(open) {
+    calOpen = open;
+    document.getElementById("calPanel").style.left = open ? "0" : "-82%";
+    if (open) { fetchCal(); }
+  }
+  function fetchCal() {
+    renderCal();
+    if (!window.dashKey) {
+      document.getElementById("calList").innerHTML = '<div style="color:#E8A33D;">初回設定がまだだよ。買い物リストの設定を済ませてね</div>';
+      return;
+    }
+    window.gasCall({ action: "dashcal" }, function (d) {
+      if (d && d.ok) { calEvents = d.events || []; calUpdated = d.updated || ""; renderCal(); }
+    });
+  }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function dateKey(dt) { return dt.getFullYear() + "-" + pad2(dt.getMonth() + 1) + "-" + pad2(dt.getDate()); }
+  function escHtml(t) {
+    return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function eventsByDay() {
+    var evByDay = {};
+    for (var i = 0; i < calEvents.length; i++) {
+      var ev = calEvents[i];
+      var cur = new Date(ev.start + "T00:00:00"), end = new Date((ev.end || ev.start) + "T00:00:00");
+      while (cur <= end) {
+        var k = dateKey(cur);
+        if (!evByDay[k]) { evByDay[k] = []; }
+        evByDay[k].push(ev);
+        cur.setDate(cur.getDate() + 1);
+      }
+    }
+    return evByDay;
+  }
+  function monthHtml(y, m, todayKey, evByDay) {
+    var first = new Date(y, m, 1);
+    var startDow = first.getDay();
+    var days = new Date(y, m + 1, 0).getDate();
+    var h = '<div style="flex:1;-webkit-flex:1;margin-right:18px;">';
+    h += '<div style="font-size:20px;font-weight:700;margin-bottom:6px;">' + y + "年" + (m + 1) + '月</div>';
+    h += '<table style="width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed;">';
+    h += '<tr style="color:#AEB8C2;text-align:center;"><td>日</td><td>月</td><td>火</td><td>水</td><td>木</td><td>金</td><td>土</td></tr>';
+    var cell = 0;
+    h += "<tr>";
+    for (var e0 = 0; e0 < startDow; e0++) { h += '<td style="border:1px solid #2E3B4F;height:64px;"></td>'; cell++; }
+    for (var dnum = 1; dnum <= days; dnum++) {
+      var k2 = y + "-" + pad2(m + 1) + "-" + pad2(dnum);
+      var evs = evByDay[k2] || [];
+      var dow = (startDow + dnum - 1) % 7;
+      var numColor = dow === 0 ? "#E88A7D" : (dow === 6 ? "#8AB4E8" : "#F7F3EC");
+      var bg = k2 === todayKey ? "background:#3A2E18;" : "";
+      h += '<td data-date="' + k2 + '" style="border:1px solid #2E3B4F;height:64px;vertical-align:top;padding:2px 3px;overflow:hidden;' + bg + '">';
+      h += '<div style="font-weight:700;color:' + numColor + ';">' + dnum + "</div>";
+      for (var ci = 0; ci < evs.length && ci < 2; ci++) {
+        var chipBg = evs[ci].color || "#8A6A2F";
+        h += '<div style="background:' + chipBg + ';color:#FFF;border-radius:3px;font-size:11px;line-height:1.35;padding:0 3px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(evs[ci].title) + "</div>";
+      }
+      if (evs.length > 2) {
+        h += '<div style="font-size:11px;color:#AEB8C2;">+' + (evs.length - 2) + "</div>";
+      }
+      h += "</td>";
+      cell++;
+      if (cell % 7 === 0 && dnum < days) { h += "</tr><tr>"; }
+    }
+    while (cell % 7 !== 0) { h += '<td style="border:1px solid #2E3B4F;height:64px;"></td>'; cell++; }
+    h += "</tr></table></div>";
+    return h;
+  }
+  function showCalDetail(dateStr) {
+    var evByDay = eventsByDay();
+    var evs = evByDay[dateStr] || [];
+    var d = new Date(dateStr + "T00:00:00");
+    var wdays = ["日", "月", "火", "水", "木", "金", "土"];
+    var h = '<div style="display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:baseline;align-items:baseline;">';
+    h += '<div style="font-size:22px;font-weight:700;">' + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + wdays[d.getDay()] + "）</div>";
+    h += '<button id="calDetailClose" style="font-size:16px;padding:6px 18px;">閉じる</button></div>';
+    if (!evs.length) {
+      h += '<div style="margin-top:12px;color:#AEB8C2;font-size:17px;">予定はないよ</div>';
+    }
+    for (var i = 0; i < evs.length; i++) {
+      var ev = evs[i];
+      var chipBg = ev.color || "#8A6A2F";
+      h += '<div style="margin-top:14px;border-left:6px solid ' + chipBg + ';padding-left:12px;">';
+      h += '<div style="font-size:20px;font-weight:700;">' + escHtml(ev.title) + "</div>";
+      var when = ev.time ? ev.time : "終日";
+      if (ev.end && ev.end !== ev.start) {
+        when = ev.start.substring(5).replace("-", "/") + "〜" + ev.end.substring(5).replace("-", "/") + (ev.time ? " " + ev.time : " 終日");
+      }
+      h += '<div style="font-size:16px;color:#AEB8C2;margin-top:2px;">' + when + "</div>";
+      if (ev.memo) { h += '<div style="font-size:16px;margin-top:4px;">' + escHtml(ev.memo) + "</div>"; }
+      h += "</div>";
+    }
+    var box = document.getElementById("calDetail");
+    box.innerHTML = h;
+    box.style.display = "block";
+    document.getElementById("calDetailClose").addEventListener("click", function () {
+      box.style.display = "none";
+    });
+  }
+  function renderCal() {
+    var now = new Date();
+    var todayKey = dateKey(now);
+    var y = now.getFullYear(), m = now.getMonth();
+    var nm = m === 11 ? 0 : m + 1, ny = m === 11 ? y + 1 : y;
+    var evByDay = eventsByDay();
+    document.getElementById("calMonths").innerHTML = monthHtml(y, m, todayKey, evByDay) + monthHtml(ny, nm, todayKey, evByDay);
+    document.getElementById("calUpdated").textContent = calUpdated ? ("更新 " + calUpdated) : "";
+    var upcoming = [];
+    for (var i = 0; i < calEvents.length; i++) {
+      var ev = calEvents[i];
+      if ((ev.end || ev.start) >= todayKey) { upcoming.push(ev); }
+    }
+    upcoming.sort(function (a, b) { return a.start < b.start ? -1 : (a.start > b.start ? 1 : 0); });
+    var h = "";
+    var shown = 0;
+    for (var j = 0; j < upcoming.length && shown < 5; j++) {
+      var e2 = upcoming[j];
+      var dstr = e2.start.substring(5).replace("-", "/");
+      if (e2.end && e2.end !== e2.start) { dstr += "〜" + e2.end.substring(5).replace("-", "/"); }
+      var tstr = e2.time ? (" " + e2.time) : "";
+      h += '<div><span style="color:#E8A33D;font-weight:700;">' + dstr + "</span>" + tstr + "　" + e2.title + "</div>";
+      shown++;
+    }
+    if (!shown) { h = '<div style="color:#AEB8C2;">予定はまだ読み込めてないよ</div>'; }
+    document.getElementById("calList").innerHTML = h;
+  }
+  document.getElementById("calMonths").addEventListener("click", function (e) {
+    var t = e.target;
+    while (t && !t.getAttribute("data-date")) { t = t.parentNode; }
+    if (t) { showCalDetail(t.getAttribute("data-date")); }
+  });
+  document.getElementById("calHandle").addEventListener("click", function () { setCal(!calOpen); });
+  document.getElementById("voiceHandle").addEventListener("click", function () { setDrawer(!drawerOpen); });
+  setInterval(fetchCal, 1800000);
+</script>
+</body>
+</html>
